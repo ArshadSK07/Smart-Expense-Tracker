@@ -7,11 +7,20 @@ import java.sql.SQLException;
 
 public class DBConnection {
 
-    private static final String URL = "jdbc:mysql://localhost:3306/smart_expense_tracker";
-    private static final String USER = "root";
-    private static final String PASSWORD = "1426";
+    private static final String URL =
+            System.getenv("SMART_EXPENSE_DB_URL");
+
+    private static final String USER =
+            System.getenv("SMART_EXPENSE_DB_USER");
+
+    private static final String PASSWORD =
+            System.getenv("SMART_EXPENSE_DB_PASSWORD");
 
     public static Connection getConnection() throws SQLException {
+
+        if (URL == null || USER == null || PASSWORD == null) {
+            throw new SQLException("Database environment variables are not configured.");
+        }
 
         return DriverManager.getConnection(URL, USER, PASSWORD);
     }
