@@ -1,198 +1,230 @@
+
 package dao;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Date;
+import java.util.ArrayList;
+import java.util.List;
 
 import model.Expense;
 
 public class ExpenseDAO {
-        public  void addExpense(Connection con, Expense expense){
-        String sql="insert into expenses (title, amount, category_id, expense_date, description) values(?,?,?,?,?)";
-        try (PreparedStatement ps=con.prepareStatement(sql)){
-            ps.setString(1,expense.getTitle());
-            ps.setDouble(2,expense.getAmount());    
-            ps.setInt(3,expense.getCategoryId());
-            ps.setString(4,expense.getExpenseDate());
-            ps.setString(5,expense.getDescription());
-            ps.executeUpdate();
 
-            System.out.println("Expense added successfully!");
+    // Convert ResultSet into Expense object
+    private Expense mapResultSet(ResultSet rs) throws SQLException {
+        return new Expense(
+            rs.getInt("expense_id"),
+            rs.getString("title"),
+            rs.getDouble("amount"),
+            rs.getInt("category_id"),
+            rs.getString("expense_date"),
+            rs.getString("description")
+        );
+    }
+
+    // Add Expense
+    public boolean addExpense(Connection con, Expense expense) {
+        String sql = "INSERT INTO expenses (title, amount, category_id, expense_date, description) VALUES (?, ?, ?, ?, ?)";
+
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, expense.getTitle());
+            ps.setDouble(2, expense.getAmount());
+            ps.setInt(3, expense.getCategoryId());
+            ps.setDate(4, Date.valueOf(expense.getExpenseDate()));
+            ps.setString(5, expense.getDescription());
+            //  ps.executeUpdate()  give no of rows affected by the query, if it is greater than 0 then it means the query was successful
+            return ps.executeUpdate() > 0;
+
         } catch (SQLException e) {
             e.printStackTrace();
         }
+
+        return false;
     }
 
-    public void getAllExpenses(Connection con){
-        try (PreparedStatement stmt=con.prepareStatement("select * from expenses")){
-            ResultSet rs=stmt.executeQuery();
-            while(rs.next()){
-                int expense_id=rs.getInt("expense_id");
-                String title=rs.getString("title");
-                double amount=rs.getDouble("amount");
-                int category_id=rs.getInt("category_id");
-                String expense_date=rs.getString("expense_date");
-                String description=rs.getString("description");
+    // Get All Expenses
+    public List<Expense> getAllExpenses(Connection con) {
+        List<Expense> expenses = new ArrayList<>();
+        String sql = "SELECT * FROM expenses";
 
-                System.out.println("Expense ID: "+expense_id);
-                System.out.println("Title: "+title);
-                System.out.println("Amount: "+amount);
-                System.out.println("Category ID: "+category_id);
-                System.out.println("Expense Date: "+expense_date);
-                System.out.println("Description: "+description);
-                System.out.println("-----------------------------");
+        try (PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+
+            while (rs.next()) {
+                expenses.add(mapResultSet(rs));
             }
+
         } catch (SQLException e) {
             e.printStackTrace();
         }
-    }
-    public void getExpenseById(Connection con,Expense expense){
-        String sql ="select * from expenses where expense_id = ?;";
-        try(PreparedStatement ps = con.prepareStatement(sql)){
-            ps.setInt(1,expense.getExpenseId());
-            ResultSet rs = ps.executeQuery();
-            System.out.println("expense id="+rs.getInt(1));
-            System.out.println("title ="+rs.getString(2));
-            System.out.println("amount ="+rs.getDouble(3));
-            System.out.println("Category id ="+rs.getInt(4));
-            System.out.println("Expense date "+rs.getString(5));
-            System.out.println("description ="+rs.getString(6));
-            System.out.println("-----------------------------");
-        }catch(SQLException e){
-            e.printStackTrace();
-        }
+
+        return expenses;
     }
 
-    public void updateExpense(Connection con, Expense expense){
-        String sql="update expenses set title=?, amount=?, category_id=?, expense_date=?, description=? where expense_id=?;";
-        try (PreparedStatement ps=con.prepareStatement(sql)){
-            ps.setString(1,expense.getTitle());
-            ps.setDouble(2,expense.getAmount());    
-            ps.setInt(3,expense.getCategoryId());
-            ps.setString(4,expense.getExpenseDate());
-            ps.setString(5,expense.getDescription());
-            ps.setInt(6,expense.getExpenseId());
-            int rowsUpdated=ps.executeUpdate();
-            if(rowsUpdated>0){
-                System.out.println("Expense updated successfully!");
-            }else{
-                System.out.println("Expense not found!");
+    // Get Expense By ID
+    public Expense getExpenseById(Connection con, int expenseId) {
+        String sql = "SELECT * FROM expenses WHERE expense_id = ?";
+
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, expenseId);
+
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return mapResultSet(rs);
+                }
             }
+
         } catch (SQLException e) {
             e.printStackTrace();
         }
+
+        return null;
     }
 
-    public void deleteExpense(Connection con, Expense expense){
-        String sql="delete expenses where id = ?;";
-        try(PreparedStatement ps = con.prepareStatement(sql)){
-            ps.setInt(1, expense.getExpenseId());
-            int rowsaffected=ps.executeUpdate(sql);
-            if(rowsaffected == 1){
-                System.out.println("deletion Successful!....");
-            }else{
-                System.out.println("deletion failed.....");
-            }
-        }catch(SQLException e){
+    // Update Expense
+    public boolean updateExpense(Connection con, Expense expense) {
+        String sql = "UPDATE expenses SET title = ?, amount = ?, category_id = ?, expense_date = ?, description = ? WHERE expense_id = ?";
+
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, expense.getTitle());
+            ps.setDouble(2, expense.getAmount());
+            ps.setInt(3, expense.getCategoryId());
+            ps.setDate(4, Date.valueOf(expense.getExpenseDate()));
+            ps.setString(5, expense.getDescription());
+            ps.setInt(6, expense.getExpenseId());
+
+            return ps.executeUpdate() > 0;
+
+        } catch (SQLException e) {
             e.printStackTrace();
         }
+
+        return false;
     }
-    public void getExpensesByCategory(Connection con, int categoryId){
-        String sql = "select * from expenses where category_id = ?;";
-        try(PreparedStatement ps = con.prepareStatement(sql)){
+
+    // Delete Expense
+    public boolean deleteExpense(Connection con, int expenseId) {
+        String sql = "DELETE FROM expenses WHERE expense_id = ?";
+
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, expenseId);
+
+            return ps.executeUpdate() > 0;
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+
+        return false;
+    }
+
+    // Get Expenses By Category
+    public List<Expense> getExpensesByCategory(Connection con, int categoryId) {
+        List<Expense> expenses = new ArrayList<>();
+        String sql = "SELECT * FROM expenses WHERE category_id = ?";
+
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setInt(1, categoryId);
-            ResultSet rs = ps.executeQuery();
-            while(rs.next()){
-                System.out.println("Expense ID: "+rs.getInt(1));
-                System.out.println("Title: "+rs.getString(2));
-                System.out.println("Amount: "+rs.getDouble(3));
-                System.out.println("Category ID: "+rs.getInt(4));
-                System.out.println("Expense Date: "+rs.getString(5));
-                System.out.println("Description: "+rs.getString(6));
-                System.out.println("-----------------------------");
+
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    expenses.add(mapResultSet(rs));
+                }
             }
+
         } catch (SQLException e) {
             e.printStackTrace();
         }
+
+        return expenses;
     }
 
-    public void getExpensesByDate(Connection con, String date){
-        String sql = "select * from expenses where expense_date = ?;";
-        try(PreparedStatement ps = con.prepareStatement(sql)){
-            ps.setString(1, date);
-            ResultSet rs = ps.executeQuery();
-            while(rs.next()){
-                System.out.println("Expense ID: "+rs.getInt(1));
-                System.out.println("Title: "+rs.getString(2));
-                System.out.println("Amount: "+rs.getDouble(3));
-                System.out.println("Category ID: "+rs.getInt(4));
-                System.out.println("Expense Date: "+rs.getString(5));
-                System.out.println("Description: "+rs.getString(6));
-                System.out.println("-----------------------------");
+    // Get Expenses By Date
+    public List<Expense> getExpensesByDate(Connection con, String date) {
+        List<Expense> expenses = new ArrayList<>();
+        String sql = "SELECT * FROM expenses WHERE expense_date = ?";
+
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setDate(1, Date.valueOf(date));
+
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    expenses.add(mapResultSet(rs));
+                }
             }
+
         } catch (SQLException e) {
             e.printStackTrace();
         }
+
+        return expenses;
     }
 
-    public void getExpensesBetweenDates(Connection con, String startDate, String endDate){
-        String sql = "select * from expenses where expense_date between ? and ?;";
-        try(PreparedStatement ps = con.prepareStatement(sql)){
-            ps.setString(1, startDate);
-            ps.setString(2, endDate);
-            ResultSet rs = ps.executeQuery();
-            while(rs.next()){
-                System.out.println("Expense ID: "+rs.getInt(1));
-                System.out.println("Title: "+rs.getString(2));
-                System.out.println("Amount: "+rs.getDouble(3));
-                System.out.println("Category ID: "+rs.getInt(4));
-                System.out.println("Expense Date: "+rs.getString(5));
-                System.out.println("Description: "+rs.getString(6));
-                System.out.println("-----------------------------");
+    // Get Expenses Between Dates
+    public List<Expense> getExpensesBetweenDates(Connection con, String startDate, String endDate) {
+        List<Expense> expenses = new ArrayList<>();
+        String sql = "SELECT * FROM expenses WHERE expense_date BETWEEN ? AND ?";
+
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setDate(1, Date.valueOf(startDate));
+            ps.setDate(2, Date.valueOf(endDate));
+
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    expenses.add(mapResultSet(rs));
+                }
             }
+
         } catch (SQLException e) {
             e.printStackTrace();
         }
+
+        return expenses;
     }
 
-    public void searchExpensesByTitle(Connection con, String title){
-        String sql = "select * from expenses where title like ?;";
-        try(PreparedStatement ps = con.prepareStatement(sql)){
-            ps.setString(1, "%"+title+"%");
-            ResultSet rs = ps.executeQuery();
-            while(rs.next()){
-                System.out.println("Expense ID: "+rs.getInt(1));
-                System.out.println("Title: "+rs.getString(2));
-                System.out.println("Amount: "+rs.getDouble(3));
-                System.out.println("Category ID: "+rs.getInt(4));
-                System.out.println("Expense Date: "+rs.getString(5));
-                System.out.println("Description: "+rs.getString(6));
-                System.out.println("-----------------------------");
+    // Search Expenses By Title
+    public List<Expense> searchExpensesByTitle(Connection con, String title) {
+        List<Expense> expenses = new ArrayList<>();
+        String sql = "SELECT * FROM expenses WHERE title LIKE ?";
+
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, "%" + title + "%");
+
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    expenses.add(mapResultSet(rs));
+                }
             }
+
         } catch (SQLException e) {
             e.printStackTrace();
         }
+
+        return expenses;
     }
 
-    public void getExpensesByMonth(Connection con, int month, int year){
-        String sql = "select * from expenses where MONTH(expense_date) = ? and YEAR(expense_date) = ?;";
-        try(PreparedStatement ps = con.prepareStatement(sql)){
+    // Get Expenses By Month
+    public List<Expense> getExpensesByMonth(Connection con, int month, int year) {
+        List<Expense> expenses = new ArrayList<>();
+        String sql = "SELECT * FROM expenses WHERE MONTH(expense_date) = ? AND YEAR(expense_date) = ?";
+
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setInt(1, month);
             ps.setInt(2, year);
-            ResultSet rs = ps.executeQuery();
-            while(rs.next()){
-                System.out.println("Expense ID: "+rs.getInt(1));
-                System.out.println("Title: "+rs.getString(2));
-                System.out.println("Amount: "+rs.getDouble(3));
-                System.out.println("Category ID: "+rs.getInt(4));
-                System.out.println("Expense Date: "+rs.getString(5));
-                System.out.println("Description: "+rs.getString(6));
-                System.out.println("-----------------------------");
+
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    expenses.add(mapResultSet(rs));
+                }
             }
+
         } catch (SQLException e) {
             e.printStackTrace();
         }
-    }
 
+        return expenses;
+    }
 }

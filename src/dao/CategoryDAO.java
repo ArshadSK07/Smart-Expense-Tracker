@@ -1,75 +1,147 @@
+
 package dao;
+
 import java.sql.*;
+import java.util.ArrayList;
+import java.util.List;
+
 import model.Category;
+
 public class CategoryDAO {
-    public void addCategory(Connection con, Category category){
-        String sql="insert into categories (category_name) values(?)";
-        try (PreparedStatement ps=con.prepareStatement(sql)){
-            ps.setString(1,category.getCategoryName());
-            ps.executeUpdate();
-            System.out.println("Category added successfully!");
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
-    }
-    public void getAllCategories(Connection con){
-        try (PreparedStatement stmt=con.prepareStatement("select * from categories")){
-            ResultSet rs=stmt.executeQuery();
-            while(rs.next()){
-                
-                System.out.print("Category ID: "+rs.getInt(1));
-                System.out.println("  Category Name: "+rs.getString(2));
-                System.out.println("-----------------------------");
+
+    // Add a new category
+    public boolean addCategory(Connection con, Category category) {
+        String sql = "INSERT INTO categories (category_name) VALUES (?)";
+
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, category.getCategoryName());
+
+            int rows = ps.executeUpdate();
+
+            if (rows > 0) {
+                System.out.println("Category added successfully!");
+                return true;
             }
+
         } catch (SQLException e) {
             e.printStackTrace();
         }
+
+        return false;
     }
 
-    public void getCategoryById(Connection con, Category category){
-        String sql ="select * from categories where category_id = ?;";
-        try(PreparedStatement ps = con.prepareStatement(sql)){
-            ps.setInt(1,category.getCategoryId());
-            ResultSet rs = ps.executeQuery();
-            System.out.println("category id="+rs.getInt(1));
-            System.out.println("category name ="+rs.getString(2));
-        } catch (SQLException e) {
-            e.printStackTrace();
+    // Display all categories
+    
+public List<Category> getAllCategories(Connection con) {
+    List<Category> categories = new ArrayList<>();
+
+    String sql = "SELECT * FROM categories";
+
+    try (PreparedStatement ps = con.prepareStatement(sql);
+         ResultSet rs = ps.executeQuery()) {
+
+        while (rs.next()) {
+            Category category = new Category(
+                rs.getInt("category_id"),
+                rs.getString("category_name")
+            );
+
+            categories.add(category);
         }
+
+    } catch (SQLException e) {
+        e.printStackTrace();
     }
 
-    public void updateCategory(Connection con , Category cat){
-        String sql = "update  category set category_name=? where category_id=?;";
-        try(PreparedStatement ps = con.prepareStatement(sql)){
-            ps.setString(1, cat.getCategoryName() );
-            ps.setInt(2, cat.getCategoryId());
-            int rows=ps.executeUpdate();
-            if(rows>1) System.out.println("update sucessfull!....");
-            else System.out.println("update unsucessful");
-        }catch(SQLException e){
-            e.printStackTrace();
-        }
-    }
-    public void deleteCategory(Connection con , int id){
-        String sql="delete category where category_id=?;";
-        try(PreparedStatement ps = con.prepareStatement(sql)){
+    return categories;
+}
+
+
+    // Get category by ID
+    public Category getCategoryById(Connection con, int id) {
+        String sql = "SELECT * FROM categories WHERE category_id = ?";
+
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setInt(1, id);
-            int rows=ps.executeUpdate();
-            if(rows>1) System.out.println("deletion sucessfull!....");
-            else System.out.println("deletion unsucessful");
-        }catch(SQLException e){
+
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return new Category(
+                        rs.getInt("category_id"),
+                        rs.getString("category_name")
+                    );
+                }
+            }
+
+        } catch (SQLException e) {
             e.printStackTrace();
         }
+
+        return null;
     }
-    public void categoryExists(Connection con , String name){
-        String sql= "select 1 from category where lower(category_name)=lower(?);";
-        try(PreparedStatement ps = con.prepareStatement(sql)){
-            ps.setString(1, name);
-            ResultSet rs = ps.executeQuery();
-            if(rs.next()) System.out.println("it exists....");
-            else System.out.println("not exists....");
-        }catch(SQLException e){
+
+    // Update category
+    public boolean updateCategory(Connection con, Category cat) {
+        String sql = "UPDATE categories SET category_name = ? WHERE category_id = ?";
+
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, cat.getCategoryName());
+            ps.setInt(2, cat.getCategoryId());
+
+            int rows = ps.executeUpdate();
+
+            if (rows > 0) {
+                System.out.println("Category updated successfully!");
+                return true;
+            } else {
+                System.out.println("Category not found.");
+            }
+
+        } catch (SQLException e) {
             e.printStackTrace();
         }
+
+        return false;
+    }
+
+    // Delete category
+    public boolean deleteCategory(Connection con, int id) {
+        String sql = "DELETE FROM categories WHERE category_id = ?";
+
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, id);
+
+            int rows = ps.executeUpdate();
+
+            if (rows > 0) {
+                System.out.println("Category deleted successfully!");
+                return true;
+            } else {
+                System.out.println("Category not found.");
+            }
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+
+        return false;
+    }
+
+    // Check whether category exists
+    public boolean categoryExists(Connection con, String name) {
+        String sql = "SELECT 1 FROM categories WHERE LOWER(category_name) = LOWER(?)";
+
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, name);
+
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+
+        return false;
     }
 }

@@ -7,7 +7,7 @@ public class Expense {
     private int category_id;
     private String expense_date;
     private String description;
-    Expense(int expense_id, String title, double amount, int category_id, String expense_date, String description) {
+    public Expense(int expense_id, String title, double amount, int category_id, String expense_date, String description) {
         this.expense_id = expense_id;
         this.title = title;
         this.amount = amount;
